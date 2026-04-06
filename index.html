@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spire Advisor — STS2 Deck Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0b0e;
+    --surface: #13131a;
+    --surface2: #1c1c26;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #e8e4d9;
+    --muted: #7a7669;
+    --faint: #3a3830;
+    --amber: #d4923a;
+    --amber-dim: #7a4f1a;
+    --amber-glow: rgba(212,146,58,0.12);
+    --red: #c44c3a;
+    --green: #3a8a5a;
+    --blue: #3a6a9a;
+    --purple: #6a4a9a;
+    --teal: #2a7a6a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* Subtle background texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 20% 10%, rgba(212,146,58,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 60% at 80% 80%, rgba(106,74,154,0.04) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+  /* Header */
+  .header { text-align: center; margin-bottom: 2.5rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
+  .header-title { font-family: 'Cinzel', serif; font-size: 2rem; font-weight: 700; letter-spacing: .06em; color: var(--amber); margin-bottom: 4px; }
+  .header-sub { font-size: 12px; color: var(--muted); letter-spacing: .12em; text-transform: uppercase; }
+
+  /* API Key Setup */
+  #setup-screen { max-width: 420px; margin: 4rem auto; }
+  .setup-card {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 12px;
+    padding: 2rem;
+  }
+  .setup-title { font-family: 'Cinzel', serif; font-size: 1.1rem; color: var(--amber); margin-bottom: 8px; }
+  .setup-desc { font-size: 13px; color: var(--muted); margin-bottom: 1.5rem; line-height: 1.7; }
+  .setup-desc a { color: var(--amber); text-decoration: none; }
+  .setup-desc a:hover { text-decoration: underline; }
+  .field-label { font-size: 11px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; display: block; }
+  .key-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    outline: none;
+    margin-bottom: 1rem;
+    letter-spacing: .04em;
+  }
+  .key-input:focus { border-color: var(--amber-dim); }
+
+  /* Buttons */
+  .btn-primary {
+    width: 100%;
+    padding: 11px;
+    background: var(--amber);
+    color: #0b0b0e;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Cinzel', serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    cursor: pointer;
+    transition: opacity .15s;
+  }
+  .btn-primary:hover { opacity: .88; }
+  .btn-primary:disabled { opacity: .35; cursor: not-allowed; }
+
+  .btn-ghost {
+    padding: 7px 14px;
+    background: transparent;
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .btn-ghost:hover { border-color: var(--border2); color: var(--text); background: var(--surface2); }
+
+  .btn-key-change {
+    font-size: 11px;
+    color: var(--muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-decoration: underline;
+    padding: 0;
+  }
+  .btn-key-change:hover { color: var(--text); }
+
+  /* Main app */
+  #app-screen { display: none; }
+
+  /* Section */
+  .section { margin-bottom: 1.75rem; }
+  .section-label { font-size: 11px; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 10px; }
+
+  /* Character buttons */
+  .char-grid { display: flex; gap: 8px; flex-wrap: wrap; }
+  .char-btn {
+    padding: 8px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .char-btn:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+  .char-btn.active { color: #0b0b0e; border-color: transparent; font-weight: 500; }
+
+  /* Mode toggle */
+  .mode-group { display: flex; gap: 0; }
+  .mode-btn {
+    padding: 7px 18px;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .mode-btn:first-child { border-radius: 8px 0 0 8px; }
+  .mode-btn:last-child { border-radius: 0 8px 8px 0; border-left: none; }
+  .mode-btn.active { background: var(--surface2); color: var(--text); border-color: var(--border2); }
+
+  /* Deck area */
+  .deck-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    min-height: 52px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+  .deck-empty { font-size: 12px; color: var(--faint); align-self: center; margin: 4px; }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    border: 1px solid var(--border2);
+    background: var(--surface2);
+    color: var(--text);
+  }
+  .pill.starter { border-style: dashed; color: var(--muted); }
+  .pill .rm { cursor: pointer; color: var(--faint); font-size: 14px; line-height: 1; transition: color .1s; }
+  .pill .rm:hover { color: var(--red); }
+
+  .add-row { display: flex; gap: 8px; }
+  .card-input {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 9px 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    outline: none;
+  }
+  .card-input:focus { border-color: var(--amber-dim); }
+  .card-input::placeholder { color: var(--faint); }
+
+  .add-btn {
+    padding: 9px 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 13px;
+    cursor: pointer;
+    transition: background .15s;
+    white-space: nowrap;
+  }
+  .add-btn:hover { background: #252530; }
+
+  .deck-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .deck-count { font-size: 11px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+  .reset-link { font-size: 11px; color: var(--muted); background: none; border: none; cursor: pointer; text-decoration: underline; display: none; }
+  .reset-link:hover { color: var(--text); }
+
+  .hint { font-size: 11px; color: var(--faint); margin-top: 6px; }
+
+  /* Floor input */
+  .floor-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 9px 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    outline: none;
+  }
+  .floor-input:focus { border-color: var(--amber-dim); }
+  .floor-input::placeholder { color: var(--faint); }
+
+  /* Analyze button */
+  .analyze-btn {
+    width: 100%;
+    padding: 13px;
+    background: var(--amber);
+    color: #0b0b0e;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Cinzel', serif;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    cursor: pointer;
+    transition: opacity .15s;
+    margin-top: .25rem;
+  }
+  .analyze-btn:hover { opacity: .88; }
+  .analyze-btn:disabled { opacity: .3; cursor: not-allowed; }
+
+  /* Loader */
+  .loader { display: flex; align-items: center; gap: 10px; padding: 1.5rem 0; color: var(--muted); font-size: 13px; }
+  .dots { display: flex; gap: 5px; }
+  .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--amber-dim); animation: pulse 1.2s ease-in-out infinite; }
+  .dot:nth-child(2) { animation-delay: .2s; }
+  .dot:nth-child(3) { animation-delay: .4s; }
+  @keyframes pulse { 0%,80%,100% { opacity:.15; } 40% { opacity:1; } }
+
+  /* Results */
+  .results { margin-top: 2rem; }
+  .result-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 12px;
+    animation: fadeUp .3s ease;
+  }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+  .archetype-name { font-family: 'Cinzel', serif; font-size: 1.4rem; font-weight: 600; margin-bottom: 4px; }
+  .archetype-meta { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .viability { font-size: 13px; color: var(--muted); line-height: 1.7; }
+
+  .block-divider { border: none; border-top: 1px solid var(--border); margin: 1rem 0; }
+  .block-label { font-size: 11px; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; }
+  .wincon { font-size: 13px; line-height: 1.7; }
+
+  .tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--muted);
+  }
+  .tag-avoid { background: rgba(196,76,58,0.1); border-color: rgba(196,76,58,0.25); color: #e07060; }
+  .tag-remove { background: rgba(212,146,58,0.08); border-color: rgba(212,146,58,0.25); color: var(--amber); }
+
+  .rec-item { padding: 12px 0; }
+  .rec-item + .rec-item { border-top: 1px solid var(--border); }
+  .rec-header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .rec-name { font-size: 14px; font-weight: 500; }
+  .tier-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: 'Cinzel', serif;
+    letter-spacing: .05em;
+  }
+  .tier-S { background: rgba(212,146,58,0.15); color: var(--amber); border: 1px solid rgba(212,146,58,0.3); }
+  .tier-A { background: rgba(58,138,90,0.12); color: #5ab87a; border: 1px solid rgba(58,138,90,0.25); }
+  .tier-B { background: rgba(58,106,154,0.12); color: #6a9aca; border: 1px solid rgba(58,106,154,0.25); }
+  .priority-label { font-size: 11px; color: var(--faint); }
+  .rec-reason { font-size: 13px; color: var(--muted); line-height: 1.65; }
+
+  .error-box {
+    background: rgba(196,76,58,0.08);
+    border: 1px solid rgba(196,76,58,0.2);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    font-size: 13px;
+    color: #e07060;
+    margin-top: 1rem;
+  }
+  .debug-out {
+    background: var(--surface2);
+    border-radius: 6px;
+    padding: 8px;
+    font-size: 11px;
+    color: var(--muted);
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin-top: 8px;
+    max-height: 180px;
+    overflow-y: auto;
+    font-family: monospace;
+  }
+
+  /* Key bar */
+  .key-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 2rem;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Responsive */
+  @media(max-width:500px){
+    .header-title { font-size: 1.5rem; }
+    .char-grid { gap: 6px; }
+    .char-btn { padding: 7px 12px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <div class="header">
+    <div class="header-title">Spire Advisor</div>
+    <div class="header-sub">Slay the Spire 2 · Deck Intelligence</div>
+  </div>
+
+  <!-- API Key Setup -->
+  <div id="setup-screen">
+    <div class="setup-card">
+      <div class="setup-title">Connect your API Key</div>
+      <p class="setup-desc">
+        This tool uses Claude to analyze your deck. You'll need a free Anthropic API key.<br><br>
+        Get one at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> → API Keys → Create Key. Your key is stored locally on your device only.
+      </p>
+      <label class="field-label" for="api-key-input">Anthropic API Key</label>
+      <input class="key-input" id="api-key-input" type="password" placeholder="sk-ant-..." autocomplete="off"/>
+      <button class="btn-primary" onclick="saveKey()">Enter the Spire</button>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="app-screen">
+    <div class="key-bar">
+      <span>API key connected</span>
+      <button class="btn-key-change" onclick="changeKey()">change key</button>
+    </div>
+
+    <!-- Character -->
+    <div class="section">
+      <div class="section-label">Character</div>
+      <div class="char-grid" id="char-grid"></div>
+    </div>
+
+    <!-- Mode -->
+    <div class="section">
+      <div class="section-label">Game Version</div>
+      <div class="mode-group">
+        <button class="mode-btn active" id="m-ea" onclick="setMode('ea',this)">Early Access</button>
+        <button class="mode-btn" id="m-beta" onclick="setMode('beta',this)">Public Beta</button>
+      </div>
+    </div>
+
+    <!-- Deck -->
+    <div class="section">
+      <div class="deck-meta">
+        <span class="deck-count">Deck · <span id="cnt">0</span> cards</span>
+        <button class="reset-link" id="reset-btn" onclick="resetDeck()">reset to starter deck</button>
+      </div>
+      <div class="deck-box" id="deck-display">
+        <span class="deck-empty">pick a character to load their starting deck</span>
+      </div>
+      <div class="add-row">
+        <input class="card-input" id="card-input" type="text" placeholder="add a card by name..." onkeydown="if(event.key==='Enter')addCard()"/>
+        <button class="add-btn" onclick="addCard()">+ Add</button>
+      </div>
+      <p class="hint">dashed border = starter card &nbsp;·&nbsp; add cards you've picked up, remove ones you've cut</p>
+    </div>
+
+    <!-- Floor -->
+    <div class="section">
+      <div class="section-label">Floor / Act (optional)</div>
+      <input class="floor-input" id="floor-input" type="text" placeholder="e.g. Act 2, Floor 18"/>
+    </div>
+
+    <button class="analyze-btn" id="analyze-btn" onclick="analyze()" disabled>Analyze Build</button>
+
+    <div id="results"></div>
+  </div>
+</div>
+
+<script>
+const CHARS = [
+  { id:'ironclad',  label:'Ironclad',    color:'#c85a28', deck:['Strike','Strike','Strike','Strike','Strike','Defend','Defend','Defend','Defend','Bash'] },
+  { id:'silent',    label:'Silent',      color:'#2a8a52', deck:['Strike','Strike','Strike','Strike','Strike','Defend','Defend','Defend','Defend','Defend','Neutralize','Survivor'] },
+  { id:'necrobinder',label:'Necrobinder',color:'#6a42a2', deck:['Strike','Strike','Strike','Strike','Defend','Defend','Defend','Defend','Bodyguard','Unleash'] },
+  { id:'regent',    label:'Regent',      color:'#2a62a2', deck:['Strike','Strike','Strike','Strike','Defend','Defend','Defend','Defend','Venerate','Falling Star'] },
+  { id:'defect',    label:'Defect',      color:'#1a7a62', deck:['Strike','Strike','Strike','Strike','Defend','Defend','Defend','Defend','Zap','Dualcast'] }
+];
+
+let selChar = null, selMode = 'ea', deck = [];
+let apiKey = localStorage.getItem('sts2_api_key') || '';
+
+// Init
+function init() {
+  if (apiKey) {
+    document.getElementById('setup-screen').style.display = 'none';
+    document.getElementById('app-screen').style.display = 'block';
+    buildCharButtons();
+  }
+}
+
+function saveKey() {
+  const val = document.getElementById('api-key-input').value.trim();
+  if (!val.startsWith('sk-')) { alert('That doesn\'t look like a valid API key (should start with sk-ant-)'); return; }
+  apiKey = val;
+  localStorage.setItem('sts2_api_key', apiKey);
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display = 'block';
+  buildCharButtons();
+}
+
+function changeKey() {
+  localStorage.removeItem('sts2_api_key');
+  apiKey = '';
+  document.getElementById('app-screen').style.display = 'none';
+  document.getElementById('setup-screen').style.display = 'block';
+  document.getElementById('api-key-input').value = '';
+}
+
+function buildCharButtons() {
+  const grid = document.getElementById('char-grid');
+  grid.innerHTML = '';
+  CHARS.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'char-btn';
+    b.textContent = c.label;
+    b.dataset.id = c.id;
+    b.onclick = () => setChar(c);
+    grid.appendChild(b);
+  });
+}
+
+function setChar(c) {
+  selChar = c;
+  document.querySelectorAll('.char-btn').forEach(b => {
+    if (b.dataset.id === c.id) {
+      b.classList.add('active');
+      b.style.background = c.color;
+      b.style.borderColor = c.color;
+      b.style.color = '#0b0b0e';
+    } else {
+      b.classList.remove('active');
+      b.style.background = '';
+      b.style.borderColor = '';
+      b.style.color = '';
+    }
+  });
+  document.getElementById('analyze-btn').style.background = c.color;
+  document.getElementById('reset-btn').style.display = 'inline';
+  deck = [...c.deck];
+  renderDeck();
+  updateBtn();
+}
+
+function setMode(m, btn) {
+  selMode = m;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function resetDeck() {
+  if (!selChar) return;
+  deck = [...selChar.deck];
+  renderDeck(); updateBtn();
+}
+
+function addCard() {
+  const input = document.getElementById('card-input');
+  const v = input.value.trim();
+  if (!v) return;
+  deck.push(v);
+  input.value = '';
+  renderDeck(); updateBtn();
+}
+
+function removeCard(i) {
+  deck.splice(i, 1);
+  renderDeck(); updateBtn();
+}
+
+function starterCounts() {
+  if (!selChar) return {};
+  const c = {};
+  selChar.deck.forEach(n => { c[n] = (c[n]||0) + 1; });
+  return c;
+}
+
+function renderDeck() {
+  const box = document.getElementById('deck-display');
+  box.innerHTML = '';
+  if (!deck.length) {
+    box.innerHTML = '<span class="deck-empty">deck is empty</span>';
+    document.getElementById('cnt').textContent = '0';
+    return;
+  }
+  const sc = starterCounts(), seen = {};
+  deck.forEach((card, i) => {
+    seen[card] = (seen[card]||0) + 1;
+    const isStarter = seen[card] <= (sc[card]||0);
+    const pill = document.createElement('div');
+    pill.className = 'pill' + (isStarter ? ' starter' : '');
+    pill.innerHTML = `<span>${card}</span><span class="rm" onclick="removeCard(${i})">×</span>`;
+    box.appendChild(pill);
+  });
+  document.getElementById('cnt').textContent = deck.length;
+}
+
+function updateBtn() {
+  document.getElementById('analyze-btn').disabled = !(selChar && deck.length > 0);
+}
+
+function extractJSON(text) {
+  try { return JSON.parse(text); } catch(e) {}
+  const m = text.match(/\{[\s\S]*\}/);
+  if (m) { try { return JSON.parse(m[0]); } catch(e) {} }
+  return null;
+}
+
+async function analyze() {
+  const btn = document.getElementById('analyze-btn');
+  const res = document.getElementById('results');
+  btn.disabled = true;
+  btn.textContent = 'Consulting the Spire...';
+  res.innerHTML = '<div class="loader"><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><span>Analyzing your build...</span></div>';
+
+  const floor = document.getElementById('floor-input').value.trim();
+  const ctx = floor ? ` Currently at: ${floor}.` : '';
+  const modeNote = selMode === 'beta' ? ' Apply Public Beta branch balance changes.' : ' Use Early Access values.';
+  const sc = starterCounts(), seen = {};
+  const added = deck.filter(c => { seen[c]=(seen[c]||0)+1; return seen[c]>(sc[c]||0); });
+
+  const prompt = `You are an expert Slay the Spire 2 advisor. Character: ${selChar.label}.${modeNote}${ctx}
+
+Starting deck: ${selChar.deck.join(', ')}
+Current deck (${deck.length} cards): ${deck.join(', ')}
+Cards added beyond starter: ${added.join(', ') || 'none — this is the opening deck'}
+
+Respond ONLY with a raw JSON object. No markdown, no backticks, no explanation. Start with { and end with }.
+
+{"archetype":"2-3 word name","viability":"1 sentence honest assessment","synergies":["synergy description 1","synergy description 2","synergy description 3"],"recommendations":[{"card":"Card Name","reason":"1-2 sentence reason","tier":"S","priority":"must-take"},{"card":"Card Name","reason":"...","tier":"A","priority":"strong pick"},{"card":"Card Name","reason":"...","tier":"A","priority":"strong pick"},{"card":"Card Name","reason":"...","tier":"B","priority":"situational"},{"card":"Card Name","reason":"...","tier":"B","priority":"situational"}],"avoid":["Card Name - reason","Card Name - reason"],"wincon":"1 sentence win condition","remove":["Card Name - why to cut"]}`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-haiku-4-5-20251001',
+        max_tokens: 1200,
+        messages: [
+          { role: 'user', content: prompt },
+          { role: 'assistant', content: '{' }
+        ]
+      })
+    });
+
+    const data = await resp.json();
+
+    if (data.error) {
+      res.innerHTML = `<div class="error-box">API Error: ${data.error.type} — ${data.error.message}</div>`;
+      btn.disabled = false; btn.textContent = 'Analyze Build'; updateBtn(); return;
+    }
+
+    const raw = '{' + (data.content?.map(b => b.text||'').join('') || '');
+    const parsed = extractJSON(raw);
+
+    if (!parsed) {
+      res.innerHTML = `<div class="error-box">Couldn't parse response.<div class="debug-out">${raw}</div></div>`;
+    } else {
+      renderResults(parsed);
+    }
+
+  } catch(e) {
+    res.innerHTML = `<div class="error-box">Request failed: ${e.message}</div>`;
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'Analyze Build';
+  updateBtn();
+}
+
+function renderResults(d) {
+  const color = selChar ? selChar.color : '#d4923a';
+  const removeHtml = d.remove && d.remove.length
+    ? `<div class="result-block">
+        <div class="block-label">Consider Cutting</div>
+        <div class="tag-row">${d.remove.map(r => `<span class="tag tag-remove">${r}</span>`).join('')}</div>
+       </div>`
+    : '';
+
+  document.getElementById('results').innerHTML = `
+    <div class="results">
+      <div class="result-block">
+        <div class="archetype-name" style="color:${color}">${d.archetype}</div>
+        <div class="archetype-meta">${selChar.label} &nbsp;·&nbsp; ${selMode==='beta'?'Public Beta':'Early Access'}</div>
+        <div class="viability">${d.viability}</div>
+        <hr class="block-divider">
+        <div class="block-label">Win Condition</div>
+        <div class="wincon">${d.wincon}</div>
+      </div>
+
+      <div class="result-block">
+        <div class="block-label">Active Synergies</div>
+        <div class="tag-row">${d.synergies.map(s=>`<span class="tag">${s}</span>`).join('')}</div>
+      </div>
+
+      <div class="result-block">
+        <div class="block-label">Recommended Next Picks</div>
+        ${d.recommendations.map(r=>`
+          <div class="rec-item">
+            <div class="rec-header">
+              <span class="rec-name">${r.card}</span>
+              <span class="tier-badge tier-${r.tier}">${r.tier}</span>
+              <span class="priority-label">${r.priority}</span>
+            </div>
+            <div class="rec-reason">${r.reason}</div>
+          </div>
+        `).join('')}
+      </div>
+
+      ${removeHtml}
+
+      <div class="result-block">
+        <div class="block-label">Avoid These Picks</div>
+        <div class="tag-row">${d.avoid.map(a=>`<span class="tag tag-avoid">${a}</span>`).join('')}</div>
+      </div>
+    </div>`;
+}
+
+init();
+</script>
+</body>
+</html>
